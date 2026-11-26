@@ -1,0 +1,142 @@
+# Noctalia 平板配置（小米平板 5 / niri / 1280x800 逻辑分辨率）
+#
+# 设计原则：
+#   * 触摸优先：bar 厚度 52，圆角 18，模块间距 8
+#   * 关掉一切与 niri 不兼容或会自锁死的功能（锁屏、idle、blur）
+#   * 键盘/锁屏/睡眠仍由我们的 niri-tablet 组件负责
+
+[accessibility]
+ui_scale  = 1.0
+font_scale = 1.1
+
+[shell]
+font_family = "Noto Sans CJK SC"
+time_format = "%H:%M"
+
+[shell.animation]
+# 降 CPU：2.1% → 1.2%（实测 20s 采样）
+enabled = false
+
+[shell.panel]
+transparency_mode = "soft"      # solid | soft | glass（glass 需要 compositor 模糊，niri 没有）
+
+[shell.launcher]
+layout       = "full"
+default_view = "all"   # recent | pinned | all | categories
+width        = 620              # 平板竖屏也不至于铺满
+
+[theme]
+mode    = "dark"
+source  = "builtin"
+builtin = "Noctalia"
+
+# ── 亮度 ────────────────────────────────────────────────────────────────────
+# 这台机器的背光是 i2c 上的 ktz8866，sysfs 里只有 /sys/class/backlight/ktz8866-backlight，
+# 它的 device 链接指向 i2c 控制器，跟 DRM 的 card0-DSI-1 没有父子关系，
+# 所以 Noctalia 自动匹配（backlight -> DRM connector）会失败，控制中心里亮度滑块变灰
+# （IPC 报 "error: brightness control unavailable"）。
+# 显式指定「哪个输出用哪个背光设备」即可，不用打补丁：
+[brightness]
+enable_ddcutil = false          # 没有 DDC/CI 显示器，别去 probe i2c
+sync_all_monitors = false
+minimum_brightness = 0.04       # 别让滑块能拖到全黑（背光 0 会像死机）
+
+[brightness.monitor.DSI-1]
+match = "DSI-1"                 # 按 connector 名精确匹配
+backend = "backlight"           # 只用 sysfs 背光，不走 ddcutil
+backlight_device = "ktz8866-backlight"
+
+# 壁纸仍由 swaybg 负责（它已经在跑了，切图脚本也依赖它）
+[wallpaper]
+# 壁纸交给 Noctalia（不再用 swaybg）：-21 MB，少一层 layer surface
+enabled              = true
+fill_mode            = "crop"
+directory            = "~/Pictures/Wallpapers"
+transition_on_startup = false
+
+# ── 通知（接管 mako）────────────────────────────────────────────────────────
+[notification]
+enable_daemon      = true
+scale              = 1.15
+layer              = "top"
+background_opacity = 0.97
+offset_x           = 24
+offset_y           = 12
+border             = true
+
+# ── 锁屏：必须禁用 ──────────────────────────────────────────────────────────
+# 它的锁屏是 PAM 密码解锁 + ext-session-lock-v1；平板没有实体键盘，
+# 且锁屏期间 layer-shell 的虚拟键盘无法交互 → 会自锁死。
+# 我们的上滑解锁（lock/lock.py）由 nabu-lock-hook 在挂起前拉起。
+[lockscreen]
+enabled = false
+
+[idle.behavior.lock]
+enabled = false
+
+[idle.behavior.screen-off]
+enabled = false
+
+# ── 顶栏 ────────────────────────────────────────────────────────────────────
+[bar.main]
+position           = "top"
+thickness          = 52
+radius             = 18
+margin_edge        = 8
+padding            = 12
+widget_spacing     = 8
+background_opacity = 0.55
+compositor_blur    = false      # niri 不提供模糊，开了只是浪费 GPU
+shadow             = false    # 少一层每帧投影合成
+reserve_space      = true
+
+start  = ["launcher", "workspaces", "keyboard_button", "close_button"]
+center = ["clock"]
+end    = ["tray", "notifications", "network", "volume", "battery", "control-center", "session"]
+
+[bar.main.dead_zone.actions]
+left = "panel-toggle launcher"
+
+[widget.clock]
+format      = "{:%H:%M}"
+font_weight = 700
+
+# ── 自研按钮（补 Noctalia 没有的三个动作）──────────────────────────────────
+[widget.close_button]
+type    = "custom_button"
+glyph   = "x"
+tooltip = "关闭当前窗口"
+
+[widget.close_button.actions]
+left = "exec niri msg action close-window"
+
+[widget.keyboard_button]
+type    = "custom_button"
+glyph   = "keyboard"
+tooltip = "显示 / 收起键盘"
+
+[widget.keyboard_button.actions]
+left = "exec bash -lc 'exec \"$HOME/.local/share/niri-tablet/scripts/kbdbtn.sh\" toggle'"
+
+# ── 控制中心快键 ────────────────────────────────────────────────────────────
+[[control_center.shortcuts]]
+type = "nabu/refresh:refresh"   # 插件磁贴：60/120Hz
+
+[[control_center.shortcuts]]
+type = "wifi"
+
+[[control_center.shortcuts]]
+type = "bluetooth"
+
+[[control_center.shortcuts]]
+type = "notification"
+
+[[control_center.shortcuts]]
+type = "wallpaper"
+
+[[control_center.shortcuts]]
+type = "session"
+
+# ── 插件 ────────────────────────────────────────────────────────────────────
+[plugins]
+enabled = ["nabu/refresh"]

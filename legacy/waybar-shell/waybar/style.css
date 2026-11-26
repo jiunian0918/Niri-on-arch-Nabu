@@ -1,0 +1,127 @@
+/* waybar 样式 · 半透明黑白（触摸优先）
+ *
+ * 配色规则：
+ *   - 底条 = 半透明黑（rgba(18,18,20,.55)），不抢壁纸
+ *   - 按钮 = 半透明白胶囊 + 白字，靠透明度区分层级
+ *   - 按下 / 重要状态 = 反相（白底黑字）
+ * 想更透：调 window#waybar 的 alpha（.55 → .35）；想更实：调到 .75
+ */
+
+* {
+    font-family: "Noto Sans CJK SC", "Symbols Nerd Font", "Noto Sans", sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+}
+
+window#waybar {
+    background: rgba(18, 18, 20, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 18px;
+    color: #f5f5f7;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
+
+/* 每个模块都是一块可点的胶囊 */
+#custom-launcher,
+#custom-overview,
+#custom-taskview,
+#custom-close,
+#custom-keyboard,
+#custom-wallpaper,
+#custom-power,
+#clock,
+#pulseaudio,
+#network,
+#battery {
+    padding: 0 18px;
+    margin: 6px 3px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.10);
+    color: #f5f5f7;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+#custom-launcher:hover,
+#custom-overview:hover,
+#custom-taskview:hover,
+#custom-power:hover,
+#clock:hover,
+#pulseaudio:hover,
+#network:hover,
+#battery:hover {
+    background: rgba(255, 255, 255, 0.20);
+}
+
+/* 按下反馈：反相成白底黑字 */
+#custom-launcher:active,
+#custom-overview:active,
+#custom-taskview:active,
+#custom-power:active,
+#custom-close:active,
+#custom-keyboard:active,
+#custom-wallpaper:active {
+    background: rgba(255, 255, 255, 0.92);
+    color: #101012;
+}
+
+#clock {
+    font-size: 20px;
+    letter-spacing: 1px;
+    background: rgba(255, 255, 255, 0.14);
+    padding: 0 26px;
+}
+
+#custom-launcher {
+    background: rgba(255, 255, 255, 0.18);
+    font-weight: 800;
+}
+
+#custom-power {
+    background: rgba(0, 0, 0, 0.25);
+}
+
+/* 电量低：不加红色，改用白底黑字引起注意 */
+#battery.warning {
+    background: rgba(255, 255, 255, 0.28);
+}
+
+#battery.critical {
+    background: rgba(255, 255, 255, 0.92);
+    color: #101012;
+}
+
+#pulseaudio.muted,
+#network.disconnected {
+    color: #9a9aa2;
+    background: rgba(0, 0, 0, 0.30);
+}
+
+tooltip {
+    background: rgba(16, 16, 18, 0.95);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px;
+    color: #f5f5f7;
+}
+
+tooltip label {
+    padding: 8px 12px;
+    font-size: 15px;
+}
+
+/* 关闭按钮：与其他按钮同样式的胶囊，只是窄一点 */
+#custom-close {
+    min-width: 34px;
+    padding: 0 14px;
+}
+#custom-close:hover { background: rgba(255, 255, 255, 0.20); }
+
+/* 图标按钮（键盘 / 壁纸 / 电源）窄一点、图标大一点 */
+#custom-keyboard,
+#custom-wallpaper,
+#custom-power { padding: 0 14px; font-size: 18px; }
+
+/* 图标与数字之间留点空 */
+#battery, #network { padding: 0 14px; }

@@ -1,0 +1,10 @@
+.tmp/
+*.log
+__pycache__/
+backups/
+.remote.conf
+osk/imbridge/imbridge
+osk/rimeshim/rimeshim
+osk/imbridge/*.o
+osk/rimeshim/*.o
+*.pkg.tar.*

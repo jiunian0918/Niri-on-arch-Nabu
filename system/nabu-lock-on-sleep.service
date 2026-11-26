@@ -1,0 +1,13 @@
+[Unit]
+Description=Show tablet lock overlay before suspend
+Before=sleep.target
+After=display-manager.service
+DefaultDependencies=no
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nabu-lock-hook pre
+RemainAfterExit=no
+
+[Install]
+WantedBy=sleep.target

@@ -1,0 +1,11 @@
+[Unit]
+Description=Force s2idle suspend for linux-nabu (deep auto-wakes / may die)
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'echo s2idle > /sys/power/mem_sleep'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

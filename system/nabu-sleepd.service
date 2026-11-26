@@ -1,0 +1,13 @@
+[Unit]
+Description=Tablet power-key daemon (short press = lock + s2idle suspend)
+After=systemd-logind.service
+Wants=systemd-logind.service
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/local/lib/nabu-sleepd/sleepd.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

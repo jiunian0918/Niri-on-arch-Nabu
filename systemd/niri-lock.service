@@ -1,0 +1,14 @@
+[Unit]
+Description=平板锁屏层（常驻，隐藏待命，上滑解锁）
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=WAYLAND_DISPLAY=wayland-1
+ExecStart=/usr/bin/python3 %h/.local/share/niri-tablet/lock/lock.py --hidden
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

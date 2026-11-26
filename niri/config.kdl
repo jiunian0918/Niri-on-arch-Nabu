@@ -1,0 +1,88 @@
+// niri 配置 v0（P1 最小可用）
+// 目标机：小米平板 5 (nabu) · DSI-1 原生 1600x2560 竖屏
+// 部署路径：~/.config/niri/config.kdl
+
+output "DSI-1" {
+    // 竖屏面板转 90° 成横向 2560x1600
+    transform "90"
+    // 逻辑分辨率 1706x1066（scale 2 时是 1280x800；觉得字小可改 1.75）
+    scale 1.5
+    // 省电：面板支持 60/120Hz，默认用 60Hz（改回 120 就删掉这行）
+    mode "1600x2560@60.000"
+}
+
+input {
+    // niri 26.x 自带"电源键处理"：它会把电源键直接转成 logind Suspend，而且
+    // **不理会 logind 的 HandlePowerKey=ignore**（那个设置只在 logind 自己读键时
+    // 生效）。不关掉它，按一下电源键 niri 就挂起、醒来立刻又挂起 —— 这正是
+    // "醒不来"循环的真凶（logind 日志：suspend requested from client PID 'niri'）。
+    // 关掉后电源键统一交给 nabu-sleepd（带 8s 唤醒宽限 + swallow-until-release）。
+    disable-power-key-handling
+
+    keyboard {
+        xkb {
+            layout "us"
+        }
+    }
+    touchpad {
+        tap
+        natural-scroll
+    }
+    // 触摸屏走默认（direct device），笔走 tablet 协议
+}
+
+layout {
+    gaps 8
+    center-focused-column "never"
+    // 平板：应用默认占满一列
+    default-column-width { proportion 1.0; }
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+        proportion 1.0
+    }
+}
+
+// 平板默认最大化（尊重 layer-shell 工作区，键盘才能让窗口让位）
+window-rule {
+    open-maximized true
+}
+
+// 保留 app 自己的标题栏：平板没有物理键盘，标题栏上的 ✕ 是最直观的关窗方式。
+// 早期为了界面统一打开过 prefer-no-csd，但那会让没有快捷键的用户无法关窗。
+// prefer-no-csd
+
+// 平板开机时不要弹出键盘提示浮层
+hotkey-overlay {
+    skip-at-startup
+}
+
+// ── 外壳（P2）──
+// 自启统一交给 systemd 用户单元（P9）：waybar / mako / swaybg / swayidle / keyboard / gestures
+// 对应仓库 systemd/*.service，已 enable 到 graphical-session.target。
+// 这里不再写 spawn-at-startup，避免和用户单元重复启动两份。
+
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+binds {
+    Mod+Shift+E { quit; }
+    Mod+Shift+Q { close-window; }
+    Mod+Return { spawn "kitty"; }
+    Mod+Shift+Return { spawn "foot"; }
+    Mod+D { spawn "fuzzel"; }
+    Mod+O repeat=false { toggle-overview; }
+    Mod+Shift+P { power-off-monitors; }
+    Print { screenshot; }
+
+    // 亮度 / 音量 / 电源（平板实物按键透传，外接键盘也能用）
+    // 亮度走 Noctalia（有 OSD），它没跑则退回 brightnessctl
+    XF86MonBrightnessUp { spawn "sh" "-lc" "exec $HOME/.local/share/niri-tablet/scripts/brightness.sh up 5"; }
+    XF86MonBrightnessDown { spawn "sh" "-lc" "exec $HOME/.local/share/niri-tablet/scripts/brightness.sh down 5"; }
+    XF86AudioRaiseVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%+"; }
+    XF86AudioLowerVolume { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "5%-"; }
+    XF86AudioMute { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    // 实体电源键由 nabu-sleepd（root 守护）处理：短按 = 锁屏 + s2idle，且带
+    // "唤醒去抖"（唤醒后 2.5s 内的按键忽略），这里不再绑定，避免双重挂起。
+    // XF86PowerOff { spawn "bash" "-lc" "~/.local/share/niri-tablet/scripts/sleep.sh"; }
+}

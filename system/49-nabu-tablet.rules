@@ -1,0 +1,16 @@
+// 平板没有实体键盘输入密码：允许 user 在任意会话（含 SSH/greetd tty 会话）
+// 直接挂起、休眠、重启、关机，不需要交互式认证。
+polkit.addRule(function (action, subject) {
+    var ok = [
+        "org.freedesktop.login1.suspend",
+        "org.freedesktop.login1.suspend-multiple-sessions",
+        "org.freedesktop.login1.hibernate",
+        "org.freedesktop.login1.power-off",
+        "org.freedesktop.login1.power-off-multiple-sessions",
+        "org.freedesktop.login1.reboot",
+        "org.freedesktop.login1.reboot-multiple-sessions"
+    ];
+    if (ok.indexOf(action.id) >= 0 && subject.user == "user") {
+        return polkit.Result.YES;
+    }
+});

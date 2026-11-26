@@ -1,0 +1,14 @@
+[Unit]
+Description=触摸手势守护
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=WAYLAND_DISPLAY=wayland-1
+ExecStart=/usr/bin/python3 %h/.local/share/niri-tablet/gesture/gestures.py
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=平板键盘三件套（rimeshim + imbridge + keyboard）
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=WAYLAND_DISPLAY=wayland-1
+ExecStart=/bin/bash %h/.local/share/niri-tablet/scripts/run-keyboard.sh
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

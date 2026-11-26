@@ -1,0 +1,14 @@
+[Unit]
+Description=应用保存的屏幕刷新率（60 / 120Hz）
+After=graphical-session.target niri.service
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=WAYLAND_DISPLAY=wayland-1
+ExecStart=/bin/sh %h/.local/share/niri-tablet/scripts/refresh.sh apply
+TimeoutStartSec=40
+
+[Install]
+WantedBy=graphical-session.target

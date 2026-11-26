@@ -1,0 +1,93 @@
+// waybar 配置 · 平板触摸版（P2）
+// 设计目标：48px 高、大触控区、中英混排、无键盘可完成日常操作
+{
+    "layer": "top",
+    "position": "top",
+    "height": 52,
+    "margin-top": 8,
+    "margin-left": 8,
+    "margin-right": 8,
+    "spacing": 6,
+
+    "modules-left": ["custom/launcher", "custom/overview", "custom/close", "custom/keyboard"],
+    "modules-center": ["clock"],
+    "modules-right": ["pulseaudio", "network", "battery", "custom/wallpaper", "custom/power"],
+
+    "custom/launcher": {
+        "format": "应用",
+        "tooltip": "打开/关闭应用列表",
+        "on-click": "~/.local/share/niri-tablet/scripts/launcher.sh"
+    },
+    "custom/overview": {
+        "format": "{}",
+        "escape": false,
+        "exec": "python3 ~/.local/share/niri-tablet/scripts/workspace-indicator.py",
+        "interval": 1,
+        "return-type": "json",
+        "tooltip": true,
+        "on-click": "niri msg action toggle-overview"
+    },
+
+    "clock": {
+        "format": "{:%H:%M}",
+        "format-alt": "{:%m-%d %a}",
+        "tooltip-format": "<tt>{calendar}</tt>",
+        "on-click": "niri msg action toggle-overview"
+    },
+
+    "pulseaudio": {
+        // 线条音量图标（Nerd Font）+ 百分比；音量越低图标越空
+        "format": "{icon} {volume}%",
+        "format-muted": "\uf026 静音",
+        "format-icons": ["\uf026", "\uf027", "\uf028"],
+        "tooltip-format": "输出：{desc}",
+        "on-click": "pavucontrol"
+    },
+    "network": {
+        "format-wifi": "\uf1eb",
+        "format-ethernet": "\uf6ff",
+        "format-disconnected": "\uf127",
+        "tooltip-format-wifi": "{essid} · {signalStrength}%",
+        "tooltip-format-ethernet": "有线连接",
+        "tooltip-format-disconnected": "未连接网络",
+        "on-click": "~/.local/share/niri-tablet/scripts/wifi.sh toggle"
+    },
+    "battery": {
+        "states": { "warning": 20, "critical": 10 },
+        "format": "{icon} {capacity}%",
+        "format-charging": "\uf0e7 {capacity}%",
+        "format-plugged": "\uf1e6 {capacity}%",
+        "format-full": "\uf240 {capacity}%",
+        "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
+        "tooltip-format": "{timeTo} · {power:.1f}W"
+    },
+    "custom/close": {
+        "format": "\uf00d",
+        "tooltip": "关闭当前窗口（右键：浮动/平铺切换）",
+        "on-click": "~/.local/share/niri-tablet/scripts/closewindow.sh",
+        "on-click-right": "niri msg action toggle-window-floating",
+        "tooltip-format": "关闭当前窗口（右键：切换浮动）"
+    },
+
+    "custom/keyboard": {
+        "format": "\uf11c",
+        "tooltip": "显示 / 收起键盘",
+        "on-click": "~/.local/share/niri-tablet/scripts/kbdbtn.sh toggle",
+        "on-click-right": "~/.local/share/niri-tablet/scripts/kbdbtn.sh collapse"
+    },
+
+    "custom/wallpaper": {
+        "format": "\uf03e",
+        "tooltip": "换壁纸（右键：从列表选）",
+        "on-click": "~/.local/share/niri-tablet/scripts/wallpaper.sh next",
+        "on-click-right": "~/.local/share/niri-tablet/scripts/wallpaper.sh pick",
+        "on-scroll-up": "~/.local/share/niri-tablet/scripts/wallpaper.sh next",
+        "on-scroll-down": "~/.local/share/niri-tablet/scripts/wallpaper.sh prev"
+    },
+
+    "custom/power": {
+        "format": "电源",
+        "tooltip": false,
+        "on-click": "~/.local/share/niri-tablet/scripts/powermenu.sh"
+    }
+}

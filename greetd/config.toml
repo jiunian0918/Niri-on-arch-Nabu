@@ -1,0 +1,17 @@
+# greetd 配置 · nabu 平板（P9）
+# 平板没有实体键盘，任何需要打密码的登录界面都用不了，所以：
+#   开机 → greetd → 直接以 user 身份跑 niri-session（等效自动登录）。
+# 会话退出后 greetd 会再拉一次，形成"自杀即重启"的效果。
+# 想要登录界面（接外接键盘时）把 default_session 换成 tuigreet 那行即可。
+
+[terminal]
+vt = 1
+
+[default_session]
+command = "niri-session"
+user = "user"
+
+# 备选：带 tuigreet 的登录界面
+# [default_session]
+# command = "tuigreet --time --remember --asterisks --cmd niri-session"
+# user = "greeter"

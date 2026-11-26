@@ -1,0 +1,3 @@
+# niri-tablet 键盘：候选词一屏 11 个（librime 默认 5）
+patch:
+  menu/page_size: 11

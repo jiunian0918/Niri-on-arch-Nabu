@@ -1,0 +1,13 @@
+id          = "nabu/refresh"
+name        = "刷新率"
+version     = "0.1.0"
+plugin_api  = 3
+author      = "nabu"
+license     = "MIT"
+icon        = "gauge"
+description = "控制中心里切换 60Hz / 120Hz"
+dependencies = []
+
+[[shortcut]]
+id    = "refresh"
+entry = "refresh.luau"

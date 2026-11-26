@@ -1,0 +1,17 @@
+[Unit]
+Description=Tablet idle chain (screen off -> lock -> suspend)
+After=graphical-session.target niri.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=WAYLAND_DISPLAY=wayland-1
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+# 实际链条在 scripts/idle.sh 里：关屏 -> 锁屏 -> 挂起，
+# 阈值可在 ~/.config/niri-tablet/idle.env 覆盖（IDLE_SCREEN_OFF/IDLE_LOCK/IDLE_SUSPEND）。
+ExecStart=%h/.local/share/niri-tablet/scripts/idle.sh
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
