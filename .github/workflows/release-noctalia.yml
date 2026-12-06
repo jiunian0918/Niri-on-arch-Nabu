@@ -57,12 +57,11 @@ jobs:
               sdbus-cpp wayland wayland-protocols libxkbcommon cairo pango \
               glib2 libsecret libsodium polkit pipewire wireplumber curl \
               libqalculate libxml2 md4c nlohmann-json tomlplusplus libical \
-              pam jemalloc libwebp libsndfile mesa
+              pam jemalloc libwebp libsndfile mesa stb
             cd /tmp
-            git clone --depth 1 --branch b7e9067 \
-              https://github.com/noctalia-dev/noctalia-shell.git noctalia-src || \
-            git clone --depth 1 https://github.com/noctalia-dev/noctalia-shell.git noctalia-src
+            git clone --filter=blob:none https://github.com/noctalia-dev/noctalia-shell.git noctalia-src
             cd noctalia-src
+            git checkout -q b7e9067   # 与平板上验证过的提交一致
             meson setup build --buildtype=release --prefix=/usr/local -Db_lto=false
             ninja -C build -j"$(nproc)" noctalia noctalia-pam-helper
             cp build/noctalia /out/noctalia
