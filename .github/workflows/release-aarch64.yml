@@ -60,6 +60,9 @@ jobs:
             pacman-key --populate archlinuxarm || true
             # 构建容器里不做签名校验，免得 keyring 卡住
             sed -i "s/^SigLevel.*/SigLevel = Never/" /etc/pacman.conf
+            # pacman 7 的 Landlock 沙箱在 qemu-user 下用不了
+            sed -i "/^\[options\]/a DisableSandbox" /etc/pacman.conf
+            grep -n "DisableSandbox" /etc/pacman.conf
             grep -q "^\[extra\]" /etc/pacman.conf || echo "警告：没有 extra 仓库"
             pacman -Syu --noconfirm --needed \
               base-devel git wayland wayland-protocols xkbcommon json-c librime
