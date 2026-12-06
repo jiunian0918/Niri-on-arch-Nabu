@@ -54,7 +54,7 @@ jobs:
             sed -i "s/^CheckSpace/#CheckSpace/" /etc/pacman.conf
             pacman -Syu --noconfirm --needed \
               base-devel git meson ninja \
-              sdbus-c++ wayland wayland-protocols libxkbcommon cairo pango \
+              sdbus-cpp wayland wayland-protocols libxkbcommon cairo pango \
               glib2 libsecret libsodium polkit pipewire wireplumber curl \
               libqalculate libxml2 md4c nlohmann-json tomlplusplus libical \
               pam jemalloc libwebp libsndfile mesa
