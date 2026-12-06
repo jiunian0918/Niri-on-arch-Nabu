@@ -62,6 +62,8 @@ jobs:
             sed -i "s/^SigLevel.*/SigLevel = Never/" /etc/pacman.conf
             # pacman 7 的 Landlock 沙箱在 qemu-user 下用不了
             sed -i "/^\[options\]/a DisableSandbox" /etc/pacman.conf
+            # chroot 下 pacman 找不到 cachedir 的挂载点，关掉空间检查
+            sed -i "s/^CheckSpace/#CheckSpace/" /etc/pacman.conf
             grep -n "DisableSandbox" /etc/pacman.conf
             grep -q "^\[extra\]" /etc/pacman.conf || echo "警告：没有 extra 仓库"
             pacman -Syu --noconfirm --needed \
