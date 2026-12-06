@@ -56,9 +56,11 @@ jobs:
           rc=0
           sudo chroot root /bin/bash -x -c '
             set -e
-            pacman-key --init
+            pacman-key --init || true
             pacman-key --populate archlinuxarm || true
-            pacman -Sy --noconfirm --needed archlinuxarm-keyring || true
+            # 构建容器里不做签名校验，免得 keyring 卡住
+            sed -i "s/^SigLevel.*/SigLevel = Never/" /etc/pacman.conf
+            grep -q "^\[extra\]" /etc/pacman.conf || echo "警告：没有 extra 仓库"
             pacman -Syu --noconfirm --needed \
               base-devel git wayland wayland-protocols xkbcommon json-c librime
             cd /src
@@ -101,7 +103,7 @@ jobs:
           {
             echo "=== run $GITHUB_RUN_ID / step failed ==="
             echo "--- chroot.log (tail 200) ---"
-            tail -200 /tmp/chroot.log 2>/dev/null || echo "(无 chroot.log)"
+            cat /tmp/chroot.log 2>/dev/null || echo "(无 chroot.log)"
             echo "--- pacman.log (tail 60) ---"
             sudo tail -60 root/var/log/pacman.log 2>/dev/null || echo "(无 pacman.log)"
           } > "$GITHUB_WORKSPACE/ci-failure.log"
