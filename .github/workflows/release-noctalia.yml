@@ -1,0 +1,121 @@
+name: release-noctalia
+
+# 在 GitHub 的 **原生 arm64** runner（ubuntu-24.04-arm）上，用 Arch Linux ARM 的 rootfs
+# 编译 Noctalia 外壳，产物挂到同一个 Release。
+# 这样平板上连 `ninja -j2`（约 55 分钟）都省了。
+#
+# 备注：Noctalia 只依赖 Wayland / GLES / C++23，不用 Qt、不用 GTK。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  noctalia:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 下载 Arch Linux ARM aarch64 rootfs
+        run: |
+          set -eux
+          for base in \
+            http://os.archlinuxarm.org/os \
+            http://il.us.mirror.archlinuxarm.org/os ; do
+            if curl -fL --retry 2 --connect-timeout 20 -o rootfs.tar.gz \
+                 "$base/ArchLinuxARM-aarch64-latest.tar.gz"; then
+              echo "rootfs 来自 $base"; break
+            fi
+          done
+          sudo mkdir -p root
+          sudo tar -xpzf rootfs.tar.gz -C root
+
+      - name: 在 rootfs 里编译 Noctalia（原生 arm64，无需 qemu）
+        run: |
+          set -ux
+          mkdir -p out
+          sudo mkdir -p root/proc root/dev root/tmp root/src root/out
+          sudo rm -f root/etc/resolv.conf
+          sudo cp /etc/resolv.conf root/etc/resolv.conf
+          sudo mount --bind /proc root/proc
+          sudo mount --bind /dev  root/dev
+          sudo mount --bind "$PWD" root/src
+          sudo mount --bind "$PWD/out" root/out
+          rc=0
+          sudo chroot root /bin/bash -x -c '
+            set -e
+            sed -i "s/^SigLevel.*/SigLevel = Never/" /etc/pacman.conf
+            sed -i "/^\[options\]/a DisableSandbox" /etc/pacman.conf
+            sed -i "s/^CheckSpace/#CheckSpace/" /etc/pacman.conf
+            pacman -Syu --noconfirm --needed \
+              base-devel git meson ninja \
+              sdbus-c++ wayland wayland-protocols libxkbcommon cairo pango \
+              glib2 libsecret libsodium polkit pipewire wireplumber curl \
+              libqalculate libxml2 md4c nlohmann-json tomlplusplus libical \
+              pam jemalloc libwebp libsndfile mesa
+            cd /tmp
+            git clone --depth 1 --branch b7e9067 \
+              https://github.com/noctalia-dev/noctalia-shell.git noctalia-src || \
+            git clone --depth 1 https://github.com/noctalia-dev/noctalia-shell.git noctalia-src
+            cd noctalia-src
+            meson setup build --buildtype=release --prefix=/usr/local -Db_lto=false
+            ninja -C build -j"$(nproc)" noctalia noctalia-pam-helper
+            cp build/noctalia /out/noctalia
+            cp build/noctalia-pam-helper /out/noctalia-pam-helper || true
+          ' > /tmp/build.log 2>&1 || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "=== 编译失败（rc=$rc），最后 120 行 ==="
+            tail -120 /tmp/build.log
+            cp /tmp/build.log out/build.log || true
+            exit "$rc"
+          fi
+          tail -5 /tmp/build.log
+          sudo chmod 644 out/*
+
+      - name: 检查产物
+        run: |
+          file out/noctalia
+          file -b out/noctalia | grep -q 'aarch64' || { echo "不是 aarch64"; exit 1; }
+          ls -lh out/
+          cd out && sha256sum noctalia > noctalia.sha256 && cat noctalia.sha256
+
+      - name: 失败时把日志推到 ci-log 分支
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "=== noctalia run $GITHUB_RUN_ID failed ==="
+            tail -400 /tmp/build.log 2>/dev/null || echo "(无 build.log)"
+          } > "$GITHUB_WORKSPACE/ci-failure-noctalia.log"
+          cd "$GITHUB_WORKSPACE"
+          git config user.email ci@local && git config user.name ci-bot
+          git checkout -q -B ci-log
+          git add -f ci-failure-noctalia.log
+          git commit -q -m "noctalia ci failure log for run $GITHUB_RUN_ID" || true
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-log
+
+      - name: 挂到 Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          generate_release_notes: true
+          body: |
+            预编译产物（aarch64），**零编译安装**。
+
+            - `imbridge` / `rimeshim`：键盘输入法与中文引擎（见 release-aarch64 那个 job）
+            - `noctalia`：桌面外壳（原生 arm64 runner + Arch Linux ARM rootfs 编出）
+
+            ```bash
+            install -m755 noctalia ~/.local/bin/noctalia
+            ```
+          files: |
+            out/noctalia
+            out/noctalia-pam-helper
+            out/noctalia.sha256
