@@ -73,9 +73,11 @@ niri 是很好的滚动平铺合成器，但它的输入模型是**键盘优先*
 ## 快速开始
 
 ```bash
-# 全部在平板上执行（不需要开发机）
-git clone https://github.com/jiunian0918/Niri-on-arch-Nabu.git   # 连不上见 DEPLOY.md 用 gh-proxy 下源码包
-cd Niri-on-arch-Nabu
+# 一键（全部在平板上执行，不需要开发机）
+git clone https://github.com/jiunian0918/Niri-on-arch-Nabu.git && cd Niri-on-arch-Nabu
+bash scripts/install.sh          # 交互式；-y 全自动，--no-reboot 不重启
+
+# —— 下面是它内部做的事，手工分步执行也等价 ——
 
 # 1) 依赖
 sudo pacman -S --needed $(grep -v '^#' scripts/packages.txt | tr '\n' ' ')

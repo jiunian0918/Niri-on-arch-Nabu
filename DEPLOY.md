@@ -5,6 +5,18 @@
 
 ---
 
+## 一键安装（推荐）
+
+```bash
+git clone https://github.com/jiunian0918/Niri-on-arch-Nabu ~/niri-nabu && cd ~/niri-nabu
+bash scripts/install.sh        # 交互式；-y 全自动，--no-reboot 不重启
+```
+
+它会依次做：依赖 → 免编译组件（C + Noctalia）→ 配置进 `~/.config` → 系统组件（udev/polkit/logind/s2idle/中文 locale）→ greetd 自动登录 → `doctor.sh` 自检。
+日志写在 `/tmp/nabu-install-*.log`。下面 1–7 步是它展开后的手工流程，出问题时对着查。
+
+---
+
 ## 1. 取代码
 
 ```bash
