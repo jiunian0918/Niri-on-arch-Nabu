@@ -25,10 +25,20 @@ jobs:
 
       - name: 下载 Arch Linux ARM aarch64 rootfs
         run: |
-          curl -fL --retry 3 -o rootfs.tar.xz \
-            http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.xz
+          set -eux
+          # 官方源与镜像轮流试（aarch64 的 rootfs 是 .tar.gz）
+          for base in \
+            http://os.archlinuxarm.org/os \
+            http://il.us.mirror.archlinuxarm.org/os \
+            http://de.mirror.archlinuxarm.org/os ; do
+            if curl -fL --retry 2 --connect-timeout 20 -o rootfs.tar.gz \
+                 "$base/ArchLinuxARM-aarch64-latest.tar.gz"; then
+              echo "rootfs 来自 $base"; break
+            fi
+          done
+          ls -l rootfs.tar.gz
           mkdir -p root
-          sudo tar -xpf rootfs.tar.xz -C root
+          sudo tar -xpzf rootfs.tar.gz -C root
           sudo cp /usr/bin/qemu-aarch64-static root/usr/bin/
 
       - name: 在 rootfs 里编译 C 组件
