@@ -31,11 +31,15 @@ SigLevel = Never
 
 > `[nabu]` 里有 `linux-nabu`：`pacman -Syu` 会动内核，请把内核锁进 `IgnorePkg`。
 
-## 2. C 组件：免编译
+## 2. 预编译组件：完全不用编译
 
 ```bash
-bash scripts/install-prebuilt.sh     # 拷 prebuilt/{imbridge,rimeshim} 到 ~/.local/share/niri-tablet/osk/*/
+bash scripts/install-prebuilt.sh      # imbridge / rimeshim（仓库内 prebuilt/，146 KB）
+bash scripts/install-noctalia.sh      # Noctalia 外壳（从 Release 下载 ~34 MB，默认走 gh-proxy）
 ```
+
+两个 C 组件随仓库提供；Noctalia 太大（34 MB）放 Release。都会校验 sha256。
+要自己编：`FORCE_BUILD=1 bash scripts/build.sh c`、`bash scripts/install-noctalia.sh --build`。
 
 想自己编（或架构不是 aarch64）：`FORCE_BUILD=1 bash scripts/build.sh c`
 —— `-j1`，两个文件，秒级完成，不会 OOM。

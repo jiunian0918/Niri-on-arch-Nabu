@@ -50,7 +50,7 @@ niri 是很好的滚动平铺合成器，但它的输入模型是**键盘优先*
 | 面板 | DSI-1 1600×2560 @ 120Hz；旋转 90°、scale 1.75 → **逻辑 1462×914** |
 | 输入 | `NVTCapacitiveTouchScreen`（MT-B）、`NVTCapacitivePen`、无加速度计（靠 SensorProxy） |
 | 合成器 | niri 26.04 |
-| 桌面外壳 | Noctalia（Quickshell / C++，需自行编译，见 `docs/install.md`） |
+| 桌面外壳 | Noctalia（C++ / Wayland + GLES，用 Release 里的预编译二进制） |
 | 空闲内存 | 约 1.7–2.0 GB / 11 GB |
 
 ## 架构
@@ -79,8 +79,9 @@ cd Niri-on-arch-Nabu
 # 1) 装依赖（平板上是 Arch Linux ARM）
 sudo pacman -S --needed $(grep -v '^#' scripts/packages.txt | tr '\n' ' ')
 
-# 2) 免编译：直接用仓库里的 aarch64 预编译组件
-bash scripts/install-prebuilt.sh
+# 2) 免编译：C 组件 + 桌面外壳都用预编译产物
+bash scripts/install-prebuilt.sh          # imbridge / rimeshim（仓库内 prebuilt/）
+bash scripts/install-noctalia.sh          # Noctalia 外壳（从 Release 拉，默认走 gh-proxy）
 
 # 3) 推到平板（在开发机上）
 cp .remote.conf.example .remote.conf   # 填 HOST / PASS
@@ -94,9 +95,15 @@ sudo bash ~/.local/share/niri-tablet/scripts/install-system-extra.sh
 bash ~/.local/share/niri-tablet/scripts/doctor.sh
 ```
 
-**不需要编译任何 C 代码**：`prebuilt/imbridge`、`prebuilt/rimeshim` 是 aarch64 ELF，
-`scripts/build.sh c` 会优先使用它们（`FORCE_BUILD=1` 才会真的编译）。
-唯一需要编译的是 Noctalia 外壳，见 `docs/lowmem-build.md`（`ninja -j2`，约 55 分钟，或直接用 AUR 包）。
+**整条链路都不需要编译**：
+
+- `prebuilt/imbridge`、`prebuilt/rimeshim`：aarch64 ELF，随仓库提供（146 KB）
+- `noctalia`（约 34 MB）：放在 [Release](https://github.com/jiunian0918/Niri-on-arch-Nabu/releases/latest) 里，
+  `scripts/install-noctalia.sh` 会下载 + 校验 sha256 + 装到 `~/.local/bin`
+
+两个二进制都由 CI 从本仓库/上游源码编出（`.github/workflows/release-aarch64.yml` 用 qemu-user，
+`release-noctalia.yml` 用 GitHub 的原生 arm64 runner），打 `v*` tag 会自动重编发版。
+真要自己编：`FORCE_BUILD=1 bash scripts/build.sh c`、`bash scripts/install-noctalia.sh --build`（约 55 分钟）。
 
 ## 仓库结构
 
@@ -113,7 +120,7 @@ system/       udev / polkit / systemd 系统单元
 systemd/      用户单元（keyboard/rotate/noctalia/…）
 envd/         environment.d（LANG）
 scripts/      deploy / doctor / build / install-* / 各功能开关脚本
-prebuilt/     aarch64 预编译组件（免编译）
+prebuilt/     aarch64 预编译组件（C 部分；外壳走 Release）
 docs/         分阶段设计与踩坑记录
 ```
 

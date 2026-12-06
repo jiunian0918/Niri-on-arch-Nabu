@@ -16,3 +16,12 @@
 - 安装：`bash scripts/install-prebuilt.sh`（或在部署时 `scripts/build.sh c` 会自动优先用它们）
 - 想自己编：`FORCE_BUILD=1 bash scripts/build.sh c`
 - 校验：`sha256sum prebuilt/*` 见 `prebuilt/SHA256SUMS`
+
+## Noctalia 外壳
+
+体积太大（约 34 MB），**不放在 git 里**，由 CI 编好后挂在 Release：
+
+```bash
+bash scripts/install-noctalia.sh          # 下载 + sha256 校验 + 安装到 ~/.local/bin
+TAG=v0.1.4 bash scripts/install-noctalia.sh
+```
