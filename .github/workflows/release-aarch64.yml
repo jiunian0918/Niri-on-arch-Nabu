@@ -43,9 +43,11 @@ jobs:
 
       - name: 在 rootfs 里编译 C 组件
         run: |
-          set -u
+          set -ux
           mkdir -p out
-          # rootfs 里的 resolv.conf 是悬空链接，先给个能用的，否则 pacman 解析不了镜像
+          # rootfs 里 /proc /dev 可能只是空目录甚至没有；resolv.conf 是悬空链接
+          sudo mkdir -p root/proc root/dev root/src root/out
+          sudo rm -f root/etc/resolv.conf
           sudo cp /etc/resolv.conf root/etc/resolv.conf
           sudo mount --bind /proc root/proc
           sudo mount --bind /dev  root/dev
