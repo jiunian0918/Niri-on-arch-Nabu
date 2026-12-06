@@ -1,0 +1,99 @@
+name: release-aarch64
+
+# 在 GitHub 的 x86 runner 上用 qemu-user 跑 Arch Linux ARM 的 rootfs，
+# 编出 imbridge / rimeshim 两个 aarch64 ELF，挂到 Release 上。
+# 这样使用者就不用在自己那台 6 GB 的平板上编译了。
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 qemu-user-static
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-user-static binfmt-support xz-utils
+
+      - name: 下载 Arch Linux ARM aarch64 rootfs
+        run: |
+          curl -fL --retry 3 -o rootfs.tar.xz \
+            http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.xz
+          mkdir -p root
+          sudo tar -xpf rootfs.tar.xz -C root
+          sudo cp /usr/bin/qemu-aarch64-static root/usr/bin/
+
+      - name: 在 rootfs 里编译 C 组件
+        run: |
+          mkdir -p out
+          sudo mount --bind /proc root/proc
+          sudo mount --bind /dev  root/dev
+          sudo mount --bind "$PWD" root/src
+          sudo mount --bind "$PWD/out" root/out
+          sudo chroot root /bin/bash -euc '
+            pacman -Syu --noconfirm --needed \
+              base-devel git wayland wayland-protocols xkbcommon json-c librime
+            cd /src
+            make -C osk/imbridge
+            make -C osk/rimeshim
+            cp osk/imbridge/imbridge /out/imbridge
+            cp osk/rimeshim/rimeshim /out/rimeshim
+          '
+          sudo chmod 644 out/*
+
+      - name: 校验产物
+        run: |
+          file out/imbridge out/rimeshim
+          out/imbridge --help >/dev/null 2>&1 || true
+          cd out && sha256sum imbridge rimeshim > SHA256SUMS && cat SHA256SUMS
+          # 必须是 aarch64
+          for f in imbridge rimeshim; do
+            file -b "$f" | grep -q 'aarch64' || { echo "$f 不是 aarch64"; exit 1; }
+          done
+
+      - name: 打包源码
+        run: |
+          git archive --format=tar.gz --prefix=niri-on-arch-nabu/ \
+            -o "out/niri-on-arch-nabu-${GITHUB_REF_NAME}.tar.gz" HEAD
+          cp DEPLOY.md README.md out/ 2>/dev/null || true
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            预编译的 aarch64 组件，**免编译**。
+
+            | 文件 | 说明 |
+            |---|---|
+            | `imbridge` | 占 `zwp_input_method_manager_v2`，把虚拟键盘的按键送进应用 |
+            | `rimeshim` | librime 薄封装（拼音 / 候选 / 上屏） |
+            | `SHA256SUMS` | 校验和 |
+            | `niri-on-arch-nabu-${{ github.ref_name }}.tar.gz` | 该 tag 的源码快照 |
+
+            安装（平板上）：
+
+            ```bash
+            bash scripts/install-prebuilt.sh --download   # 走 gh-proxy 拉本 Release
+            # 或者手动：
+            gh release download ${{ github.ref_name }} -R jiunian0918/Niri-on-arch-Nabu -p 'imbridge' -p 'rimeshim'
+            install -m755 imbridge ~/.local/share/niri-tablet/osk/imbridge/imbridge
+            install -m755 rimeshim ~/.local/share/niri-tablet/osk/rimeshim/rimeshim
+            ```
+          files: |
+            out/imbridge
+            out/rimeshim
+            out/SHA256SUMS
+            out/niri-on-arch-nabu-${{ github.ref_name }}.tar.gz
+            out/DEPLOY.md
