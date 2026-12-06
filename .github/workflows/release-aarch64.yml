@@ -65,7 +65,7 @@ jobs:
             grep -n "DisableSandbox" /etc/pacman.conf
             grep -q "^\[extra\]" /etc/pacman.conf || echo "警告：没有 extra 仓库"
             pacman -Syu --noconfirm --needed \
-              base-devel git wayland wayland-protocols xkbcommon json-c librime
+              base-devel git wayland wayland-protocols libxkbcommon json-c librime
             cd /src
             make -C osk/imbridge
             make -C osk/rimeshim
