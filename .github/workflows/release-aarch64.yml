@@ -91,6 +91,25 @@ jobs:
             -o "out/niri-on-arch-nabu-${GITHUB_REF_NAME}.tar.gz" HEAD
           cp DEPLOY.md README.md out/ 2>/dev/null || true
 
+      - name: 失败时把日志推到 ci-log 分支（公开可读，便于排查）
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "=== run $GITHUB_RUN_ID / step failed ==="
+            echo "--- chroot.log (tail 200) ---"
+            tail -200 /tmp/chroot.log 2>/dev/null || echo "(无 chroot.log)"
+            echo "--- pacman.log (tail 60) ---"
+            sudo tail -60 root/var/log/pacman.log 2>/dev/null || echo "(无 pacman.log)"
+          } > "$GITHUB_WORKSPACE/ci-failure.log"
+          cd "$GITHUB_WORKSPACE"
+          git config user.email ci@local && git config user.name ci-bot
+          git checkout -q -B ci-log
+          git add -f ci-failure.log
+          git commit -q -m "ci failure log for run $GITHUB_RUN_ID" || true
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-log
+
       - name: 发布 Release
         uses: softprops/action-gh-release@v2
         with:
