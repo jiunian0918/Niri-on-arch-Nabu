@@ -73,27 +73,31 @@ niri 是很好的滚动平铺合成器，但它的输入模型是**键盘优先*
 ## 快速开始
 
 ```bash
-git clone https://github.com/jiunian0918/Niri-on-arch-Nabu.git
+# 全部在平板上执行（不需要开发机）
+git clone https://github.com/jiunian0918/Niri-on-arch-Nabu.git   # 连不上见 DEPLOY.md 用 gh-proxy 下源码包
 cd Niri-on-arch-Nabu
 
-# 1) 装依赖（平板上是 Arch Linux ARM）
+# 1) 依赖
 sudo pacman -S --needed $(grep -v '^#' scripts/packages.txt | tr '\n' ' ')
 
-# 2) 免编译：C 组件 + 桌面外壳都用预编译产物
-bash scripts/install-prebuilt.sh          # imbridge / rimeshim（仓库内 prebuilt/）
-bash scripts/install-noctalia.sh          # Noctalia 外壳（从 Release 拉，默认走 gh-proxy）
+# 2) 免编译组件
+bash scripts/install-prebuilt.sh          # imbridge / rimeshim（仓库内 prebuilt/，146 KB）
+bash scripts/install-noctalia.sh          # Noctalia 外壳（Release 拉 34 MB，校验 sha256）
 
-# 3) 推到平板（在开发机上）
-cp .remote.conf.example .remote.conf   # 填 HOST / PASS
-./scripts/deploy.sh all
+# 3) 配置进用户目录 + 启用用户单元
+bash scripts/deploy.sh
+bash scripts/install-user.sh
 
-# 4) 平板上的 root 部分（udev/polkit/systemd 系统单元/greetd）
-sudo bash ~/.local/share/niri-tablet/scripts/install-system.sh
-sudo bash ~/.local/share/niri-tablet/scripts/install-system-extra.sh
+# 4) 系统部分（udev / polkit / logind / s2idle / 中文 locale / greetd 自动登录）
+sudo bash scripts/install-system.sh
+sudo bash scripts/install-system-extra.sh
+sudo reboot
 
 # 5) 体检
-bash ~/.local/share/niri-tablet/scripts/doctor.sh
+bash scripts/doctor.sh
 ```
+
+详细步骤与故障排查见 [DEPLOY.md](DEPLOY.md)。
 
 **整条链路都不需要编译**：
 
