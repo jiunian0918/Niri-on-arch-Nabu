@@ -43,12 +43,20 @@ jobs:
 
       - name: 在 rootfs 里编译 C 组件
         run: |
+          set -u
           mkdir -p out
+          # rootfs 里的 resolv.conf 是悬空链接，先给个能用的，否则 pacman 解析不了镜像
+          sudo cp /etc/resolv.conf root/etc/resolv.conf
           sudo mount --bind /proc root/proc
           sudo mount --bind /dev  root/dev
           sudo mount --bind "$PWD" root/src
           sudo mount --bind "$PWD/out" root/out
-          sudo chroot root /bin/bash -euc '
+          rc=0
+          sudo chroot root /bin/bash -x -c '
+            set -e
+            pacman-key --init
+            pacman-key --populate archlinuxarm || true
+            pacman -Sy --noconfirm --needed archlinuxarm-keyring || true
             pacman -Syu --noconfirm --needed \
               base-devel git wayland wayland-protocols xkbcommon json-c librime
             cd /src
@@ -56,8 +64,16 @@ jobs:
             make -C osk/rimeshim
             cp osk/imbridge/imbridge /out/imbridge
             cp osk/rimeshim/rimeshim /out/rimeshim
-          '
-          sudo chmod 644 out/*
+          ' > /tmp/chroot.log 2>&1 || rc=$?
+          if [ "$rc" -ne 0 ]; then
+            echo "=== chroot 失败（rc=$rc），最后 80 行 ==="
+            tail -80 /tmp/chroot.log
+            echo "=== pacman.log 尾部 ==="
+            sudo tail -30 root/var/log/pacman.log || true
+            exit "$rc"
+          fi
+          tail -5 /tmp/chroot.log
+          sudo chmod 644 out/* || true
 
       - name: 校验产物
         run: |
