@@ -57,7 +57,7 @@ jobs:
               sdbus-cpp wayland wayland-protocols libxkbcommon cairo pango \
               glib2 libsecret libsodium polkit pipewire wireplumber curl \
               libqalculate libxml2 md4c nlohmann-json tomlplusplus libical \
-              pam jemalloc libwebp libsndfile mesa stb
+              pam jemalloc libwebp libsndfile mesa stb librsvg cmake
             cd /tmp
             git clone --filter=blob:none https://github.com/noctalia-dev/noctalia-shell.git noctalia-src
             cd noctalia-src
