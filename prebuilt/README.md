@@ -9,8 +9,9 @@
 | `rimeshim` | librime 薄封装，拼音/候选/上屏 | `librime`、`json-c` |
 
 - 架构：`ELF 64-bit LSB, ARM aarch64, statically-ish linked`（依赖上面几个系统库，它们都在 pacman 包里）
-- 来源：与本仓库 `osk/imbridge/imbridge.c`、`osk/rimeshim/rimeshim.c` 一一对应，用
-  `make -C osk/imbridge && make -C osk/rimeshim` 编出，未做任何改动
+- 来源：GitHub Actions（`.github/workflows/release-aarch64.yml`）在 Arch Linux ARM aarch64 rootfs 里
+  用 `make -C osk/imbridge && make -C osk/rimeshim` 编出，源码未做改动，对应 Release `v0.1.0`
+- 重新生成：给仓库打个 `v*` tag，CI 会重编并挂到 Release；或在本机 `bash scripts/build.sh c`
 - 若本目录里只有这份说明（release 未附产物），就自己编一次：`FORCE_BUILD=1 bash scripts/build.sh c`
 - 安装：`bash scripts/install-prebuilt.sh`（或在部署时 `scripts/build.sh c` 会自动优先用它们）
 - 想自己编：`FORCE_BUILD=1 bash scripts/build.sh c`
