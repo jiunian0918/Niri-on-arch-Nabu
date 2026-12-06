@@ -1,0 +1,2 @@
+# 允许 input 组（含桌面用户）写 /dev/uinput —— 手写笔桥接（stylusd）要用它导出 tablet 设备
+KERNEL=="uinput", SUBSYSTEM=="misc", GROUP="input", MODE="0660", OPTIONS+="static_node=uinput"

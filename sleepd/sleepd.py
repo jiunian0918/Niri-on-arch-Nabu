@@ -107,14 +107,25 @@ def do_suspend():
 
 
 def handle_press():
+    # 下面 if 分支会给 swallow 赋值，必须在这里声明 global；否则 swallow 会被当成
+    # 局部变量，读它的那行抛 UnboundLocalError，读线程直接死掉（表现为电源键完全没反应，
+    # 2026-11-29 00:59 就踩过这个：sleepd 只剩主线程在跑）。
+    global swallow
     now = time.monotonic()
     with lock:
         since_resume = now - last_resume
         since_action = now - last_action
         swallowing = swallow
     if swallowing:
-        log(f"ignored press (waiting release after wake, woke {since_resume:.1f}s ago)")
-        return
+        if since_resume > GRACE:
+            # 唤醒后那次「释放」如果丢在休眠里，swallow 会永远卡 True，之后所有短按都被吞。
+            # 超过宽限期就当它已经释放了。
+            with lock:
+                swallow = False
+            log(f"swallow stale ({since_resume:.0f}s after wake), cleared")
+        else:
+            log(f"ignored press (waiting release after wake, woke {since_resume:.1f}s ago)")
+            return
     if since_resume < GRACE:
         log(f"ignored press (woke up {since_resume:.1f}s ago)")
         return

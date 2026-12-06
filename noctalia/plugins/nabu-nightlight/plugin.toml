@@ -1,0 +1,13 @@
+id          = "nabu/nightlight"
+name        = "护眼模式"
+version     = "0.1.0"
+plugin_api  = 3
+author      = "nabu"
+license     = "MIT"
+icon        = "eye"
+description = "控制中心里开关护眼/防蓝光色温（4200K）"
+dependencies = []
+
+[[shortcut]]
+id    = "nightlight"
+entry = "nightlight.luau"

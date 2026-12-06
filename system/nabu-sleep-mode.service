@@ -1,11 +1,18 @@
 [Unit]
 Description=Force s2idle suspend for linux-nabu (deep auto-wakes / may die)
-After=multi-user.target
+Documentation=https://github.com/Kumar-Jy/Nabu-arch-images
+# 注意：这里**不能**写 After=multi-user.target —— 与下面的 WantedBy=multi-user.target
+# 构成排序环，systemd 会把它排成"永远待启动"（Job 挂起），开机后 mem_sleep 仍是内核默认的
+# deep，一次电源键就可能睡死（2026-11-29 就踩到了：mem_sleep 显示 s2idle [deep]）。
+DefaultDependencies=no
+After=sysinit.target
+Before=sleep.target
+ConditionPathExists=/sys/power/mem_sleep
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'echo s2idle > /sys/power/mem_sleep'
 RemainAfterExit=yes
+ExecStart=/bin/sh -c 'echo s2idle > /sys/power/mem_sleep && cat /sys/power/mem_sleep'
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=basic.target

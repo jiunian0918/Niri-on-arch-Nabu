@@ -1,0 +1,11 @@
+# 平板整套桌面需要的包（Arch Linux ARM，aarch64）
+niri seatd
+gtk4 gtk4-layer-shell python-gobject python-cairo
+librime brise opencc
+noto-fonts-cjk noto-fonts-emoji ttf-nerd-fonts-symbols
+brightnessctl libnotify wl-clipboard jq curl rsync git
+wayland wayland-protocols libxkbcommon json-c
+gcc make pkgconf
+meson ninja just sdbus-cpp tomlplusplus libqalculate stb jemalloc
+grim slurp gammastep iio-sensor-proxy python-evdev
+kitty foot fastfetch

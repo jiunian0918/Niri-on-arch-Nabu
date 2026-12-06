@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 import threading
+import time
 
 # gtk4-layer-shell 必须在 libwayland-client 之前被加载，否则 layer surface 初始化失败。
 # Python 里没法控制链接顺序，用 RTLD_GLOBAL 预加载来把它塞到前面。
@@ -301,9 +302,11 @@ class Rime:
     def __init__(self):
         self.sock = None
         self.lock = threading.Lock()
+        self.last_try = 0.0
         self.connect()
 
     def connect(self):
+        self.last_try = time.monotonic()
         try:
             s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
             s.connect(RIME_PATH)
@@ -313,8 +316,17 @@ class Rime:
             print(f"[keyboard] no rimeshim ({e})，中文不可用", file=sys.stderr, flush=True)
             self.sock = None
 
+    def ensure(self):
+        """掉线后按 2 秒节奏重连：rimeshim 首次部署（建 schema）常晚于键盘启动。"""
+        if self.sock:
+            return self.sock
+        if time.monotonic() - self.last_try < 2.0:
+            return None
+        self.connect()
+        return self.sock
+
     def request(self, obj):
-        if not self.sock:
+        if not self.ensure():
             return None
         with self.lock:
             try:
@@ -342,11 +354,13 @@ class Keyboard(Gtk.Application):
         self.split = bool(load_state().get("split", False))
         self.win = None
         self.grid = None
+        self.pending_show = False   # 输入框在窗口建好之前就激活了（imbridge 会补发 activate）
         self.bridge = Bridge(self.on_bridge_event)
         self.rime = Rime()
         self.chinese = True          # 默认中文；点了「中/英」切英文
         self.preedit = ""
         self.candidates = []
+        self.hint_shown = False
         self.bar = None
         self.preedit_label = None
         self.cand_box = None
@@ -428,11 +442,17 @@ class Keyboard(Gtk.Application):
 
         self.win = win
         self._zone = 0
+        # 屏幕旋转会让逻辑宽度变化（1066 ↔ 1706），键盘要跟着重建布局
+        win.connect("notify::width", self.on_width_changed)
         win.connect("notify::height", lambda *_: self.sync_zone())
         win.connect("notify::width", lambda *_: self.log_size())
         self.build_rows()
         win.set_visible(False)
         self.start_ctl()
+        if self.pending_show:
+            self.pending_show = False
+            win.set_visible(True)
+            print("[keyboard] pending activate -> shown", flush=True)
 
         if self.selftest:
             GLib.timeout_add(400, self.run_selftest)
@@ -469,6 +489,7 @@ class Keyboard(Gtk.Application):
         if self.collapsed:
             self.expand()
         self.win.set_visible(True)
+        GLib.timeout_add(120, self.check_width)
         print("[keyboard] shown by button", flush=True)
 
     def hide_keyboard(self):
@@ -490,6 +511,32 @@ class Keyboard(Gtk.Application):
             self._zone = h
             LayerShell.set_exclusive_zone(self.win, h)
             self.log_size()
+
+    def check_width(self):
+        """旋转后宽度会变（1066 ↔ 1706）；显示键盘时补一次检查。"""
+        w = self.win.get_width()
+        if w > 1 and abs(w - self.screen_w) >= 100:
+            self._relayout_for_width(w)
+        return False
+
+    def _relayout_for_width(self, w):
+        print(f"[keyboard] 宽度 {self.screen_w} -> {w}，重建布局", flush=True)
+        self.screen_w = w
+        self.win.set_size_request(w, -1)
+        self.build_rows()
+        GLib.timeout_add(150, lambda: (self.sync_zone(), self.log_size(), False)[2])
+
+    def on_width_changed(self, win, _pspec):
+        w = win.get_width()
+        if w <= 1 or not win.get_mapped():
+            return
+        if abs(w - self.screen_w) < 100:
+            return
+        print(f"[keyboard] 宽度 {self.screen_w} -> {w}，重建布局", flush=True)
+        self.screen_w = w
+        win.set_size_request(w, -1)
+        self.build_rows()
+        GLib.timeout_add(150, lambda: (self.sync_zone(), self.log_size(), False)[2])
 
     def log_size(self):
         print(f"[keyboard] size {self.win.get_width()}x{self.win.get_height()}", flush=True)
@@ -550,32 +597,32 @@ class Keyboard(Gtk.Application):
         return row[:n], row[n:]
 
     def abc_rows(self):
-        """传统 QWERTY 的三个主键区行（Tab 行 / Caps 行 / Shift 行），去掉 ; ' [ ]。
+        """传统 QWERTY 三个主键区行，左右各 7 列。
 
-        左右各 7 列、镜像对称，中间 split 标记分块：
-            Esc Tab q w e r t   |   y u i o p ⌫(2)
-            Ctrl(2) a s d f g   |   h j k l ↵(3)
-            ⇧(2) z x c v ,      |   . b n m ⇧(3)
-        Enter 拉到 3 列、⌫ 2 列、左右 ⇧ 分别 2/3 列；逗号在左块末尾、句号在右块开头。
+            Esc q w e r t ▢     |   ▢ y u i o p ⌫
+            Ctrl(2) a s d f g   |   ▢ h j k l ↵(2)
+            ⇧(2) z x c v ,      |   ▢ . b n m ⇧(2)
+
+        Tab 在左块底行；Ctrl / 左右 ⇧ 都是 2 列，Enter 2 列，顶行 ⌫ 1 列。
+        中缝两侧各留 1 列空白，两块分得更开。
         """
         up = self.shift
 
-        def letters(s):
-            return [{"char": c, "label": c.upper() if up else c} for c in s]
+        def letters(s_):
+            return [{"char": c, "label": c.upper() if up else c} for c in s_]
 
+        pad = lambda n: {"w": n, "spacer": True}
         split = {"split": True}
-        sh_l = {"label": "⇧", "fn": self.toggle_shift, "active": self.shift, "w": 2}
-        sh_r = {"label": "⇧", "fn": self.toggle_shift, "active": self.shift, "w": 3}
+        sh = {"label": "⇧", "fn": self.toggle_shift, "active": self.shift, "w": 2}
         return [
-            [{"label": "Esc", "fn": self.press_esc},
-             {"label": "Tab", "key": K["tab"]}] + letters("qwert")
-            + [split] + letters("yuiop")
-            + [{"label": "⌫", "fn": self.press_backspace, "w": 2}],
+            [{"label": "Esc", "fn": self.press_esc}] + letters("qwert") + [pad(1), split]
+            + [pad(1)] + letters("yuiop")
+            + [{"label": "⌫", "fn": self.press_backspace, "w": 1}],
             [{"label": "Ctrl", "fn": self.toggle_ctrl, "active": self.ctrl, "w": 2}]
-            + letters("asdfg") + [split] + letters("hjkl")
-            + [{"label": "↵", "fn": self.press_enter, "w": 3}],
-            [sh_l] + letters("zxcv") + [{"char": ",", "label": ","}, split]
-            + [{"char": ".", "label": "."}] + letters("bnm") + [sh_r],
+            + letters("asdfg") + [split] + [pad(1)] + letters("hjkl")
+            + [{"label": "↵", "fn": self.press_enter, "w": 2}],
+            [dict(sh)] + letters("zxcv") + [{"char": ",", "label": ","}, split]
+            + [pad(1), {"char": ".", "label": "."}] + letters("bnm") + [dict(sh)],
         ]
 
     def num_rows(self):
@@ -622,10 +669,12 @@ class Keyboard(Gtk.Application):
         zero = {"char": "0", "label": "0"}
 
         if self.symbols:
-            left = [dict(zero, w=1), dict(mode, w=1), dict(ctrl, w=2), dict(lang, w=3)]
+            left = [dict(zero, w=1), dict(mode, w=1), dict(ctrl, w=1), dict(lang, w=2),
+                    {"w": 2, "spacer": True}]
             right = [dict(space, w=3), dict(bsp, w=3), dict(col, w=1)]
         else:
-            left = [dict(lang, w=3), dict(mode, w=4)]
+            tab = {"label": "Tab", "key": K["tab"]}
+            left = [dict(tab, w=2), dict(lang, w=2), dict(mode, w=3)]
             # 右下角放一个大 ⌫：顶行那个在屏幕边缘，触控命中率不稳定
             right = [dict(space, w=3), dict(bsp, w=2), dict(col, w=2)]
 
@@ -636,6 +685,10 @@ class Keyboard(Gtk.Application):
         return left + right
 
     def make_tok(self, tok):
+        if tok.get("spacer"):
+            box = Gtk.Box()
+            box.set_hexpand(True)
+            return box
         b = Gtk.Button(label=tok["label"])
         b.add_css_class("kbkey")
         if "char" not in tok:
@@ -757,11 +810,23 @@ class Keyboard(Gtk.Application):
             return
         self.apply_rime(self.rime.request({"cmd": "select", "index": idx}))
 
+    def rime_hint(self):
+        """中文引擎不可用时在候选条上给出明确提示（并给出排查入口）。"""
+        if self.hint_shown:
+            return
+        self.hint_shown = True
+        self.preedit_label.set_text("中文引擎未启动 · 看 /tmp/rimeshim.log")
+        self.bar.set_visible(True)
+        print("[keyboard] 中文引擎未启动：rimeshim 没在跑或没连上", file=sys.stderr, flush=True)
+
     def press_char(self, ch):
         ctrl = self.ctrl
         if ctrl:
             self.ctrl = False
             GLib.timeout_add(140, lambda: (self.build_rows(), False)[1])
+        # 中文模式但引擎没起来：直接给可见提示，别静默退化成英文
+        if self.chinese and not (ctrl or self.symbols) and not self.rime.ensure():
+            self.rime_hint()
         # 中文模式：字母/数字/标点都送给 rime（Ctrl 组合键例外，直接走虚拟键盘）
         if (not (ctrl or self.symbols)) and self.chinese and self.rime.sock \
                 and (ch.isalnum() or ch in " ;',./-=[]\\`"):
@@ -797,6 +862,10 @@ class Keyboard(Gtk.Application):
     def on_bridge_event(self, ev):
         kind = ev.get("event")
         if kind == "activate":
+            if self.win is None:
+                # 窗口还没建好：先记下来，do_activate 结束时再弹
+                self.pending_show = True
+                return False
             if os.path.exists(LAUNCHER_MARK):
                 # 启动器自己会申请键盘（点搜索框时），它开着的时候别自己弹出来
                 print("[keyboard] launcher open, skip activate", flush=True)
@@ -876,6 +945,12 @@ class Keyboard(Gtk.Application):
             self.log_size()
         elif cmd == "size":
             self.log_size()
+        elif cmd == "rotate":
+            monitors = self.win.get_display().get_monitors()
+            geo = monitors.get_item(0).get_geometry() if monitors.get_n_items() else None
+            w = geo.width if geo else self.screen_w
+            print(f"[keyboard] rotate 通知，屏宽 {w}", flush=True)
+            self._relayout_for_width(w)
         elif cmd == "layout":
             self.symbols = bool(msg.get("num", True))
             self.shift = False

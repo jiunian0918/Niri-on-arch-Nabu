@@ -1,0 +1,11 @@
+[Unit]
+Description=Nabu battery monitor timer
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=nabu-battmon.service
+
+[Install]
+WantedBy=timers.target

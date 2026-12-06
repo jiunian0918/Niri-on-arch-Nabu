@@ -1,0 +1,8 @@
+// 允许本机用户读取传感器（加速度计/环境光），供自动旋转与自动亮度使用。
+// iio-sensor-proxy 默认要求「活跃会话」，从 SSH 或 systemd --user 起的进程
+// 经常被判为 inactive，导致 ClaimAccelerometer 返回 AccessDenied。
+polkit.addRule(function (action, subject) {
+    if (action.id.indexOf("net.hadess.SensorProxy.") === 0) {
+        return polkit.Result.YES;
+    }
+});

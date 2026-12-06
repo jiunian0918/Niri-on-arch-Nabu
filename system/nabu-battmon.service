@@ -1,0 +1,7 @@
+[Unit]
+Description=Nabu battery monitor (每 5 分钟采样一次电量)
+Documentation=https://github.com/Kumar-Jy/Nabu-arch-images
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/nabu-battmon

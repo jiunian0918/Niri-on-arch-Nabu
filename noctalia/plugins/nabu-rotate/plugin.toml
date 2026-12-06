@@ -1,0 +1,13 @@
+id          = "nabu/rotate"
+name        = "自动旋转"
+version     = "0.1.0"
+plugin_api  = 3
+author      = "nabu"
+license     = "MIT"
+icon        = "rotate"
+description = "控制中心里开关屏幕自动旋转（锁定时停在当前方向）"
+dependencies = []
+
+[[shortcut]]
+id    = "rotate"
+entry = "rotate.luau"

@@ -40,17 +40,23 @@ sync_dir() {
     launcher) src="legacy/waybar-shell/launcher"; dest=".local/share/niri-tablet/launcher/" ;;
     wifi)     src="legacy/waybar-shell/wifi"; dest=".local/share/niri-tablet/wifi/" ;;
     lock)     dest=".local/share/niri-tablet/lock/" ;;
+    rotate)   dest=".local/share/niri-tablet/rotate/" ;;
     sleepd)   dest=".local/share/niri-tablet/sleepd/" ;;
+    stylus)   dest=".local/share/niri-tablet/stylus/" ;;
     system)   dest=".local/share/niri-tablet/system/" ;;
     scripts)  dest=".local/share/niri-tablet/scripts/" ;;
     assets)   dest=".local/share/niri-tablet/assets/" ;;
     systemd)  dest=".config/systemd/user/" ;;
+    envd)     dest=".config/environment.d/" ;;
+    proxy)    dest=".local/share/niri-tablet/proxy/" ;;
     noctalia) dest=".config/noctalia/" ;;
     plugins)  src="noctalia/plugins"; dest=".local/share/noctalia/plugins/" ;;
     kitty)    dest=".config/kitty/" ;;
     fastfetch) dest=".config/fastfetch/" ;;
     shell)    dest=".local/share/niri-tablet/shell/" ;;
     foot)     dest=".config/foot/" ;;
+    workbuddy) dest=".local/share/applications/" ;;
+    applications) src="assets/applications"; dest=".local/share/applications/" ;;
     *) echo "unknown dir: $name" >&2; return 1 ;;
   esac
   src="${src:-$name}"
@@ -64,13 +70,15 @@ sync_dir() {
       --exclude '/imbridge/imbridge' --exclude '/imbridge/*.o' \
       --exclude '/rimeshim/rimeshim' --exclude '/rimeshim/*.o' \
       --exclude '*.wants/' --exclude '*.requires/' \
-      --exclude 'plugins/nabu-proxy/' \
+      --exclude 'mihomo' \
       -e "ssh ${SSH_OPTS[*]}" \
       "$REPO/${src:-$name}/" "$HOST:$dest"
 }
 
 targets=("$@")
-[ ${#targets[@]} -eq 0 ] && targets=(niri fuzzel mpv kitty foot fastfetch shell osk taskview gesture lock sleepd system scripts assets systemd noctalia plugins)
+# 允许写成 ./scripts/deploy.sh all
+[ "${targets[0]:-}" = "all" ] && targets=()
+[ ${#targets[@]} -eq 0 ] && targets=(niri fuzzel mpv kitty foot fastfetch shell osk taskview gesture lock rotate sleepd stylus system scripts assets applications systemd envd proxy noctalia plugins workbuddy)
 for t in "${targets[@]}"; do sync_dir "$t"; done
 
 echo "done."

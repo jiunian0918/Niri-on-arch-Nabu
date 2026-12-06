@@ -138,10 +138,15 @@ static const struct zwp_input_method_keyboard_grab_v2_listener grab_listener = {
 
 /* ── IM 事件 ── */
 
+/* 键盘 UI 可能晚于焦点到达（首次部署、重启、rimeshim 建库）。记住当前是否处于
+ * 激活状态，新客户端一连上就补发一次，否则那次 activate 就永久丢了。 */
+static int im_active;
+
 static void im_activate(void *data, struct zwp_input_method_v2 *obj)
 {
 	(void)data; (void)obj;
 	fprintf(stderr, "[imbridge] activate\n");
+	im_active = 1;
 	if (!grab) {
 		grab = zwp_input_method_v2_grab_keyboard(im);
 		if (grab)
@@ -154,6 +159,7 @@ static void im_deactivate(void *data, struct zwp_input_method_v2 *obj)
 {
 	(void)data; (void)obj;
 	fprintf(stderr, "[imbridge] deactivate\n");
+	im_active = 0;
 	if (grab) {
 		/* release 是析构请求，会销毁该对象；不能再对它调 destroy，否则 double free */
 		zwp_input_method_keyboard_grab_v2_release(grab);
@@ -432,7 +438,13 @@ int main(void)
 					if (!cbuf[slot])
 						cbuf[slot] = malloc(8192);
 					clen[slot] = 0;
-					fprintf(stderr, "[imbridge] UI connected (slot %d)\n", slot);
+					fprintf(stderr, "[imbridge] UI connected (slot %d)%s\n",
+						slot, im_active ? ", replaying activate" : "");
+					if (im_active) {
+						const char *msg = "{\"event\":\"activate\"}\n";
+						if (write(fd, msg, strlen(msg)) < 0)
+							fprintf(stderr, "[imbridge] replay write failed\n");
+					}
 				}
 			}
 		}

@@ -8,3 +8,29 @@ osk/rimeshim/rimeshim
 osk/imbridge/*.o
 osk/rimeshim/*.o
 *.pkg.tar.*
+dist/
+
+proxy/
+scripts/proxy.sh
+system/mihomo.service
+system/49-nabu-proxy.rules
+noctalia/plugins/nabu-proxy/
+docs/p-proxy.md
+workbuddy/
+backups/
+systemd/workbuddy2api*
+scripts/wb2api-*.sh
+
+# ── 仅本机使用，不进公开仓库 ──────────────────────────────
+# mihomo 二进制 + geo 数据 + overlay / 代理脚本与磁贴
+proxy/
+scripts/proxy.sh
+system/mihomo.service
+system/49-nabu-proxy.rules
+noctalia/plugins/nabu-proxy/
+docs/p-proxy.md
+# WorkBuddy2API 网关（个人工具）
+workbuddy/
+systemd/workbuddy2api*
+scripts/wb2api-*.sh
+backups/

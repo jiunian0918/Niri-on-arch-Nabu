@@ -1,0 +1,14 @@
+[Unit]
+Description=Noctalia 看门狗（resume 后 IPC 卡死自动重启）
+After=graphical-session.target noctalia.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=WAYLAND_DISPLAY=wayland-1
+ExecStart=/bin/bash %h/.local/share/niri-tablet/scripts/shellwatch.sh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

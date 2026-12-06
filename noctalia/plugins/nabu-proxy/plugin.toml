@@ -1,0 +1,13 @@
+id          = "nabu/proxy"
+name        = "代理"
+version     = "0.1.0"
+plugin_api  = 3
+author      = "nabu"
+license     = "MIT"
+icon        = "network-vpn"
+description = "控制中心一键开关 hysteria2 代理（TUN 全局模式）"
+dependencies = []
+
+[[shortcut]]
+id    = "proxy"
+entry = "proxy.luau"

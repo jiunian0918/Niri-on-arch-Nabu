@@ -1,0 +1,15 @@
+[Desktop Entry]
+Version=1.0
+Name=Google Chrome
+Name[zh_CN]=Google Chrome
+Comment=Web browser with VA-API hardware decoding (Wayland native)
+Comment[zh_CN]=网页浏览器（Wayland 原生 + 硬件解码）
+GenericName=Web Browser
+GenericName[zh_CN]=网页浏览器
+Exec=/home/user/.local/share/niri-tablet/scripts/chrome.sh %U
+Icon=google-chrome
+Terminal=false
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=text/html;text/xml;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true

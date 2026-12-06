@@ -1,0 +1,13 @@
+id          = "nabu/lock"
+name        = "锁屏"
+version     = "0.1.0"
+plugin_api  = 3
+author      = "nabu"
+license     = "MIT"
+icon        = "lock"
+description = "控制中心一键锁屏（自绘锁层，虚拟键盘仍可用）"
+dependencies = []
+
+[[shortcut]]
+id    = "lock"
+entry = "lock.luau"

@@ -1,0 +1,13 @@
+id          = "nabu/stylus"
+name        = "手写笔"
+version     = "0.1.0"
+plugin_api  = 3
+author      = "nabu"
+license     = "MIT"
+icon        = "pen"
+description = "手写笔桥接开关（修正笔坐标旋转、抑制掌托）"
+dependencies = []
+
+[[shortcut]]
+id    = "stylus"
+entry = "stylus.luau"

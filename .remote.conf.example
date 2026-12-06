@@ -1,0 +1,2 @@
+HOST=user@<tablet-ip>
+PASS=<登录密码>

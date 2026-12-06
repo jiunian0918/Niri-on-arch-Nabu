@@ -1,0 +1,15 @@
+[Unit]
+Description=护眼模式（夜间色温，gammastep）
+After=graphical-session.target niri.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=WAYLAND_DISPLAY=wayland-1
+Environment=GAMMASTEP_TEMP=4200
+EnvironmentFile=-%h/.config/niri-tablet/nightlight.env
+ExecStart=/usr/bin/gammastep -O ${GAMMASTEP_TEMP} -b 1.0 -g 1.0 -m wayland
+Restart=no
+
+[Install]
+WantedBy=graphical-session.target

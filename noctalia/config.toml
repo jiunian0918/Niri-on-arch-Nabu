@@ -18,7 +18,10 @@ time_format = "%H:%M"
 enabled = false
 
 [shell.panel]
-transparency_mode = "soft"      # solid | soft | glass（glass 需要 compositor 模糊，niri 没有）
+transparency_mode = "soft"
+# 控制中心从右上角弹出（默认居中，平板上几乎挡住整块屏幕）
+control_center_position       = "top-right"
+open_near_click_control_center = false      # solid | soft | glass（glass 需要 compositor 模糊，niri 没有）
 
 [shell.launcher]
 layout       = "full"
@@ -120,23 +123,22 @@ left = "exec bash -lc 'exec \"$HOME/.local/share/niri-tablet/scripts/kbdbtn.sh\"
 
 # ── 控制中心快键 ────────────────────────────────────────────────────────────
 [[control_center.shortcuts]]
-type = "nabu/refresh:refresh"   # 插件磁贴：60/120Hz
-
-[[control_center.shortcuts]]
 type = "wifi"
 
 [[control_center.shortcuts]]
 type = "bluetooth"
 
 [[control_center.shortcuts]]
-type = "notification"
+type = "nabu/rotate:rotate"   # 插件磁贴：自动旋转开关
 
 [[control_center.shortcuts]]
-type = "wallpaper"
+type = "nabu/nightlight:nightlight"   # 插件磁贴：护眼模式
 
 [[control_center.shortcuts]]
-type = "session"
+type = "nabu/caffeine:caffeine"   # 插件磁贴：常亮（暂停自动关屏）
+# 注意：Noctalia 控制中心首屏最多只渲染 6 个磁贴（home_tab.cpp 里 min(shortcuts.size(), 6)），
+# 想换就把上面的条目替换掉，多出来的不会显示。
 
 # ── 插件 ────────────────────────────────────────────────────────────────────
 [plugins]
-enabled = ["nabu/refresh"]
+enabled = ["nabu/refresh", "nabu/nightlight", "nabu/rotate", "nabu/caffeine", "nabu/screenshot", "nabu/lock"]

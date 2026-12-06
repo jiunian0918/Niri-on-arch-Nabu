@@ -11,6 +11,10 @@ install -m 644 "$REPO_DIR/system/nabu-sleepd.service" /etc/systemd/system/
 install -m 644 "$REPO_DIR/system/nabu-lock-on-sleep.service" /etc/systemd/system/
 install -m 644 "$REPO_DIR/system/nabu-sleep-mode.service" /etc/systemd/system/
 install -m 644 "$REPO_DIR/system/49-nabu-tablet.rules" /etc/polkit-1/rules.d/
+install -m 644 "$REPO_DIR/system/49-nabu-sensors.rules" /etc/polkit-1/rules.d/
+install -m 644 "$REPO_DIR/system/60-uinput.rules" /etc/udev/rules.d/
+udevadm control --reload
+udevadm trigger --name-match=uinput || true
 
 systemctl daemon-reload
 systemctl enable --now nabu-sleep-mode.service
@@ -34,3 +38,11 @@ IdleAction=ignore
 CFG
 systemctl restart systemd-logind || true
 echo "logind: HandlePowerKey=$(busctl get-property org.freedesktop.login1 /org/freedesktop/login1 org.freedesktop.login1.Manager HandlePowerKey 2>/dev/null)"
+
+# 中文环境：启用 locale、设界面语言、让中文优先用 Noto Sans CJK SC（幂等）
+sed -i 's/^#\s*zh_CN\.UTF-8 UTF-8/zh_CN.UTF-8 UTF-8/; s/^#\s*zh_TW\.UTF-8 UTF-8/zh_TW.UTF-8 UTF-8/' /etc/locale.gen
+locale-gen >/dev/null
+echo 'LANG=zh_CN.UTF-8' > /etc/locale.conf
+install -m 644 "$REPO_DIR/system/99-zh-cjk.conf" /etc/fonts/conf.d/99-zh-cjk.conf
+fc-cache -f >/dev/null 2>&1 || true
+echo "locale: $(cat /etc/locale.conf) | zh font: $(fc-match 'sans-serif:lang=zh-cn' | head -1)"

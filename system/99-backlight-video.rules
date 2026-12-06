@@ -1,0 +1,4 @@
+# 背光亮度可写（否则 brightnessctl / 亮度键都会报 Operation not permitted）
+SUBSYSTEM=="backlight", ACTION=="add|change", KERNEL=="*", \
+  RUN+="/bin/chgrp video /sys/class/backlight/%k/brightness", \
+  RUN+="/bin/chmod 664 /sys/class/backlight/%k/brightness"

@@ -1,0 +1,13 @@
+id          = "nabu/screenshot"
+name        = "截屏"
+version     = "0.1.0"
+plugin_api  = 3
+author      = "nabu"
+license     = "MIT"
+icon        = "screenshot"
+description = "控制中心一键整屏截图（右键进入框选）"
+dependencies = []
+
+[[shortcut]]
+id    = "screenshot"
+entry = "screenshot.luau"

@@ -1,0 +1,13 @@
+id          = "nabu/caffeine"
+name        = "常亮"
+version     = "0.1.0"
+plugin_api  = 3
+author      = "nabu"
+license     = "MIT"
+icon        = "caffeine"
+description = "控制中心开关「常亮」：暂停自动关屏/锁屏/挂起"
+dependencies = []
+
+[[shortcut]]
+id    = "caffeine"
+entry = "caffeine.luau"

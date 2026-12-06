@@ -1,0 +1,16 @@
+[Unit]
+Description=Nabu stylus bridge (rotate fix + palm rejection)
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+EnvironmentFile=-%h/.config/niri-tablet/stylus.env
+ExecStart=/usr/bin/python3 -u %h/.local/share/niri-tablet/stylus/stylusd.py
+Restart=always
+RestartSec=2
+Nice=-5
+
+[Install]
+WantedBy=graphical-session.target

@@ -6,7 +6,7 @@ PartOf=graphical-session.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/brightnessctl -q set 45%
+ExecStart=/usr/bin/brightnessctl -q set 50%
 
 [Install]
 WantedBy=graphical-session.target
